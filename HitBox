@@ -1,0 +1,121 @@
+-- Services
+local Players = game:GetService("Players")
+local Teams = game:GetService("Teams")
+local player = Players.LocalPlayer
+local mouse = player:GetMouse()
+
+-- Configurações
+local hitboxSize = Vector3.new(2,2,2)
+local hitboxTransp = 0.5
+local active = false
+local targetTeamName = "Inimigo" -- coloque o nome do time alvo
+
+-- Criar GUI
+local screenGui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+
+local menu = Instance.new("Frame")
+menu.Size = UDim2.new(0, 200, 0, 300)
+menu.Position = UDim2.new(0.5, -100, 0.5, -150)
+menu.BackgroundColor3 = Color3.fromRGB(0,0,0)
+menu.BorderColor3 = Color3.fromRGB(255,255,255)
+menu.Active = true
+menu.Draggable = true
+menu.Parent = screenGui
+
+local function criarBotao(texto, posY)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0,180,0,30)
+    btn.Position = UDim2.new(0,10,posY,0)
+    btn.Text = texto
+    btn.TextColor3 = Color3.fromRGB(255,255,255)
+    btn.BackgroundColor3 = Color3.fromRGB(0,0,0)
+    btn.BorderColor3 = Color3.fromRGB(255,255,255)
+    btn.Parent = menu
+    return btn
+end
+
+-- Botões
+local toggleBtn = criarBotao("Ativar/Desativar Hitbox", 0.05)
+local aumentarBtn = criarBotao("Aumentar Hitbox", 0.20)
+local diminuirBtn = criarBotao("Diminuir Hitbox", 0.35)
+local maisTranspBtn = criarBotao("Mais Transparente", 0.50)
+local menosTranspBtn = criarBotao("Menos Transparente", 0.65)
+local setTeamBtn = criarBotao("Definir Time Alvo", 0.80)
+
+-- Criar hitbox no player
+local function criarHitbox()
+    local char = player.Character or player.CharacterAdded:Wait()
+    local head = char:WaitForChild("Head")
+
+    local hb = Instance.new("Part")
+    hb.Size = hitboxSize
+    hb.Shape = Enum.PartType.Ball
+    hb.Color = Color3.fromRGB(0,0,255)
+    hb.Material = Enum.Material.ForceField
+    hb.Transparency = hitboxTransp
+    hb.Anchored = false
+    hb.CanCollide = false
+    hb.Massless = true
+    hb.Parent = char
+
+    local weld = Instance.new("WeldConstraint")
+    weld.Part0 = head
+    weld.Part1 = hb
+    weld.Parent = hb
+
+    -- Detectar colisão
+    hb.Touched:Connect(function(hit)
+        if hit.Parent and hit.Parent:FindFirstChild("Humanoid") then
+            local h = hit.Parent:FindFirstChild("Humanoid")
+            local hitPlayer = Players:GetPlayerFromCharacter(hit.Parent)
+            if hitPlayer and hitPlayer.Team and hitPlayer.Team.Name == targetTeamName then
+                h:TakeDamage(10)
+            end
+        end
+    end)
+
+    return hb
+end
+
+local hitbox = nil
+
+-- Funções dos botões
+toggleBtn.MouseButton1Click:Connect(function()
+    if active then
+        if hitbox then hitbox:Destroy() hitbox=nil end
+        active = false
+    else
+        hitbox = criarHitbox()
+        active = true
+    end
+end)
+
+aumentarBtn.MouseButton1Click:Connect(function()
+    if hitbox then
+        hitbox.Size = hitbox.Size + Vector3.new(0.5,0.5,0.5)
+    end
+end)
+
+diminuirBtn.MouseButton1Click:Connect(function()
+    if hitbox then
+        hitbox.Size = hitbox.Size - Vector3.new(0.5,0.5,0.5)
+        if hitbox.Size.X < 1 then hitbox.Size = Vector3.new(1,1,1) end
+    end
+end)
+
+maisTranspBtn.MouseButton1Click:Connect(function()
+    if hitbox then
+        hitbox.Transparency = math.clamp(hitbox.Transparency + 0.1,0,1)
+    end
+end)
+
+menosTranspBtn.MouseButton1Click:Connect(function()
+    if hitbox then
+        hitbox.Transparency = math.clamp(hitbox.Transparency - 0.1,0,1)
+    end
+end)
+
+setTeamBtn.MouseButton1Click:Connect(function()
+    local input = player:PromptInput("Digite o nome do time alvo")
+    if input then targetTeamName = input end
+end)
